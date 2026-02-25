@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Scanner Pro</title>
+<script src="https://unpkg.com/@zxing/library@latest"></script>
+
+<style>
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial;
+}
+
+body{
+background: linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+color:white;
+display:flex;
+flex-direction:column;
+align-items:center;
+min-height:100vh;
+}
+
+header{
+width:100%;
+padding:20px;
+text-align:center;
+font-size:22px;
+font-weight:600;
+}
+
+.video-container{
+width:90%;
+max-width:420px;
+border-radius:20px;
+overflow:hidden;
+box-shadow:0 10px 30px rgba(0,0,0,0.5);
+display:none;
+}
+
+video{
+width:100%;
+display:block;
+}
+
+.card{
+background:white;
+color:#111;
+width:90%;
+max-width:420px;
+margin-top:20px;
+padding:20px;
+border-radius:20px;
+box-shadow:0 10px 30px rgba(0,0,0,0.3);
+text-align:center;
+}
+
+#codigo{
+font-size:22px;
+font-weight:600;
+margin-bottom:15px;
+word-break:break-all;
+}
+
+button{
+width:100%;
+padding:14px;
+border:none;
+border-radius:12px;
+font-size:16px;
+font-weight:600;
+cursor:pointer;
+margin-top:10px;
+transition:0.2s;
+}
+
+button:active{
+transform:scale(0.95);
+}
+
+.btn-primary{
+background:#007aff;
+color:white;
+}
+
+.btn-success{
+background:#34c759;
+color:white;
+}
+
+</style>
+</head>
+
+<body>
+
+<header>📷 Scanner Pro</header>
+
+<div class="video-container" id="videoContainer">
+<video id="video" autoplay playsinline></video>
+</div>
+
+<div class="card">
+<div id="codigo">Presiona escanear</div>
+
+<button id="btnScan" class="btn-primary" onclick="activar()">
+Escanear
+</button>
+
+<button id="btnNew" class="btn-success" onclick="nuevoEscaneo()" style="display:none;">
+Escanear nuevo código
+</button>
+</div>
+
+<script>
+const codeReader = new ZXing.BrowserMultiFormatReader();
+const video = document.getElementById("video");
+const codigoDiv = document.getElementById("codigo");
+const btnScan = document.getElementById("btnScan");
+const btnNew = document.getElementById("btnNew");
+const videoContainer = document.getElementById("videoContainer");
+
+let escaneando = false;
+let deviceId = null;
+
+async function activar(){
+if(escaneando) return;
+
+escaneando = true;
+codigoDiv.textContent = "Escaneando...";
+videoContainer.style.display = "block";
+btnScan.style.display = "none";
+
+try {
+const devices = await codeReader.listVideoInputDevices();
+const backCamera = devices.find(d => d.label.toLowerCase().includes('back'));
+deviceId = backCamera ? backCamera.deviceId : devices[0].deviceId;
+
+codeReader.decodeFromVideoDevice(deviceId, video, (result, err) => {
+if(result){
+detectar(result.text);
+}
+});
+
+} catch (error) {
+alert("Error accediendo a la cámara");
+console.error(error);
+detener();
+}
+}
+
+function detectar(texto){
+codigoDiv.textContent = texto;
+
+// COPIAR AUTOMÁTICAMENTE
+navigator.clipboard.writeText(texto);
+
+if(navigator.vibrate) navigator.vibrate(200);
+
+detener();
+btnNew.style.display = "block";
+}
+
+function detener(){
+codeReader.reset();
+escaneando = false;
+videoContainer.style.display = "none";
+}
+
+function nuevoEscaneo(){
+codigoDiv.textContent = "Presiona escanear";
+btnNew.style.display = "none";
+btnScan.style.display = "block";
+}
+</script>
+
+</body>
+</html>
